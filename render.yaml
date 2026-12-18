@@ -1,0 +1,33 @@
+# Render Blueprint: Render crea el servicio y lo redespliega en cada push a GitHub.
+services:
+  - type: web
+    name: raices-familiares
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn server.main:app --host 0.0.0.0 --port $PORT --proxy-headers --forwarded-allow-ips="*"
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.8
+      - key: SECRET_KEY
+        generateValue: true
+      - key: APP_PASSWORD        # contraseña de edición (obligatoria)
+        sync: false
+      - key: VIEW_PASSWORD       # contraseña de solo lectura (opcional)
+        sync: false
+      - key: DATABASE_URL        # cadena de conexión Postgres (Neon o Supabase)
+        sync: false
+      - key: S3_ENDPOINT         # opcional: Cloudflare R2 / Backblaze B2
+        sync: false
+      - key: S3_BUCKET
+        sync: false
+      - key: S3_ACCESS_KEY_ID
+        sync: false
+      - key: S3_SECRET_ACCESS_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY   # opcional: activa lectura de actas y búsqueda con IA (de pago por uso)
+        sync: false
+      - key: FRAME_ANCESTORS     # solo si lo incrusta en Streamlit
+        value: "'self' https://*.streamlit.app"
