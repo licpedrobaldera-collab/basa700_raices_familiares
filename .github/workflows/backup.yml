@@ -1,0 +1,20 @@
+# Respaldo semanal. Requiere un repositorio PRIVADO y los secretos APP_URL y APP_PASSWORD.
+name: Respaldo semanal
+on:
+  schedule: [{cron: "0 6 * * 1"}]
+  workflow_dispatch:
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar respaldo
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          APP_PASSWORD: ${{ secrets.APP_PASSWORD }}
+        run: |
+          set -e
+          TOKEN=$(curl -fsS -X POST "$APP_URL/api/login" -H 'Content-Type: application/json' -d "$(python3 -c 'import json,os;print(json.dumps({"password":os.environ["APP_PASSWORD"]}))')" | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')
+          curl -fsS --max-time 300 -H "Authorization: Bearer $TOKEN" "$APP_URL/api/export" -o respaldo.json
+          python3 -c 'import json;d=json.load(open("respaldo.json"));print({k:len(v) for k,v in d["datos"].items()})'
+      - uses: actions/upload-artifact@v4
+        with: {name: respaldo-arbol, path: respaldo.json, retention-days: 90}
